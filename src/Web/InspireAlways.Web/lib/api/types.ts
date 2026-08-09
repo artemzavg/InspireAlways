@@ -42,4 +42,36 @@ export type ApiProblem = {
   status?: number;
   detail?: string;
   traceId?: string;
+  accountId?: string;
+  errors?: Record<string, string[]>;
+};
+
+export type RegisterAccountInput = {
+  email: string;
+  handle: string;
+  displayName: string;
+  password: string;
+  locale?: string;
+  timeZone?: string;
+};
+
+export type RegisterAccountResponse = {
+  accountId: string;
+  verificationExpiresAt: string;
+};
+
+export type Account = {
+  id: string;
+  email: string;
+  handle: string;
+  displayName: string;
+  locale: string;
+  timeZone: string;
+  status: "active" | "suspended" | "deletionRequested" | "deleted";
+  emailVerified: boolean;
+  createdAt: string;
+};
+
+export type LoginResponse = {
+  account: Account;
 };
