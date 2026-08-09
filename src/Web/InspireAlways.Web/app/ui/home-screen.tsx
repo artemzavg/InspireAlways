@@ -27,7 +27,7 @@ import {
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api/client";
-import type { CreatorSuggestion, FeedItem } from "@/lib/api/types";
+import type { Account, CreatorSuggestion, FeedItem } from "@/lib/api/types";
 
 const navItems = [
   { label: "Главная", icon: Home, href: "/", active: true },
@@ -45,6 +45,11 @@ export function HomeScreen() {
     queryKey: ["home"],
     queryFn: ({ signal }) => api.home(signal),
   });
+  const accountQuery = useQuery({
+    queryKey: ["account"],
+    queryFn: ({ signal }) => api.account(signal),
+    retry: false,
+  });
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -58,6 +63,7 @@ export function HomeScreen() {
         onTheme={() => setDark((value) => !value)}
         onMenu={() => setMobileOpen(true)}
         notifications={query.data?.unreadNotifications ?? 0}
+        account={accountQuery.data}
       />
       <div className="layout">
         <Sidebar />
@@ -146,7 +152,7 @@ export function HomeScreen() {
   );
 }
 
-function Header({ dark, onTheme, onMenu, notifications }: { dark: boolean; onTheme: () => void; onMenu: () => void; notifications: number }) {
+function Header({ dark, onTheme, onMenu, notifications, account }: { dark: boolean; onTheme: () => void; onMenu: () => void; notifications: number; account?: Account }) {
   return (
     <header className="topbar">
       <div className="header-inner">
@@ -159,8 +165,17 @@ function Header({ dark, onTheme, onMenu, notifications }: { dark: boolean; onThe
         </label>
         <div className="header-actions">
           <button className="icon-button theme-button" onClick={onTheme} aria-label={dark ? "Включить светлую тему" : "Включить тёмную тему"}>{dark ? <Sun /> : <Moon />}</button>
-          <button className="icon-button notification-button" aria-label={`Уведомления: ${notifications}`}><Bell />{notifications > 0 ? <span>{notifications}</span> : null}</button>
-          <button className="profile-button" type="button"><Avatar initials="АК" accent="#7657d6" small /><span>Алексей</span><ChevronDown size={15} /></button>
+          {account ? (
+            <>
+              <button className="icon-button notification-button" aria-label={`Уведомления: ${notifications}`}><Bell />{notifications > 0 ? <span>{notifications}</span> : null}</button>
+              <Link className="profile-button" href="/account" aria-label="Открыть свой аккаунт"><Avatar initials={getInitials(account.displayName)} accent="#7657d6" small /><span>{account.displayName}</span><ChevronDown size={15} /></Link>
+            </>
+          ) : (
+            <div className="guest-actions" aria-label="Вход и регистрация">
+              <a className="guest-login" href="/login">Войти</a>
+              <a className="guest-register" href="/register">Регистрация</a>
+            </div>
+          )}
         </div>
       </div>
     </header>
@@ -221,6 +236,10 @@ function PostCard({ item }: { item: FeedItem }) {
 
 function Avatar({ initials, accent, small = false }: { initials: string; accent: string; small?: boolean }) {
   return <span className={`avatar ${small ? "small" : ""}`} style={{ "--avatar": accent } as React.CSSProperties}>{initials}</span>;
+}
+
+function getInitials(name: string) {
+  return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 }
 
 function DailyPrompt() {

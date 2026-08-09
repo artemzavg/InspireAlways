@@ -1,7 +1,14 @@
 import { mockHome } from "./mock-data";
-import type { ApiProblem, HomeResponse } from "./types";
+import type {
+  Account,
+  ApiProblem,
+  HomeResponse,
+  LoginResponse,
+  RegisterAccountInput,
+  RegisterAccountResponse,
+} from "./types";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
+const CONFIGURED_API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
   /\/$/,
   "",
 );
@@ -19,7 +26,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
     ...init,
     credentials: "include",
     headers: {
@@ -39,7 +46,39 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     );
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return response.json() as Promise<T>;
+}
+
+function resolveApiBaseUrl(): string {
+  if (CONFIGURED_API_BASE_URL) {
+    return CONFIGURED_API_BASE_URL;
+  }
+
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  if (window.location.hostname === "localhost") {
+    return "http://localhost:5000";
+  }
+
+  if (window.location.hostname === "127.0.0.1") {
+    return "http://127.0.0.1:5000";
+  }
+
+  return "";
+}
+
+function jsonRequest<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 export const api = {
@@ -50,5 +89,26 @@ export const api = {
     }
 
     return request<HomeResponse>("/bff/v1/home", { signal });
+  },
+  register(input: RegisterAccountInput): Promise<RegisterAccountResponse> {
+    return jsonRequest<RegisterAccountResponse>("/bff/v1/auth/register", input);
+  },
+  verifyEmail(accountId: string, code: string): Promise<Account> {
+    return jsonRequest<Account>("/bff/v1/auth/verify-email", { accountId, code });
+  },
+  resendVerification(accountId: string): Promise<{ verificationExpiresAt: string }> {
+    return jsonRequest<{ verificationExpiresAt: string }>(
+      "/bff/v1/auth/email-verification/resend",
+      { accountId },
+    );
+  },
+  login(email: string, password: string): Promise<LoginResponse> {
+    return jsonRequest<LoginResponse>("/bff/v1/auth/login", { email, password });
+  },
+  account(signal?: AbortSignal): Promise<Account> {
+    return request<Account>("/bff/v1/account", { signal });
+  },
+  logout(): Promise<void> {
+    return jsonRequest<void>("/bff/v1/auth/logout", {});
   },
 };

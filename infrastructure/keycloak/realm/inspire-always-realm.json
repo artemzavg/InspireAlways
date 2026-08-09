@@ -33,14 +33,37 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["http://localhost:5173/*"],
-      "webOrigins": ["http://localhost:5173"],
+      "redirectUris": ["http://localhost:3001/*", "http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:3001", "http://localhost:5173"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*"
+        "post.logout.redirect.uris": "http://localhost:3001/*##http://localhost:5173/*"
       },
       "protocol": "openid-connect",
       "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email"]
+    },
+    {
+      "clientId": "account-service",
+      "name": "Inspire Always Account Service (Local)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${ACCOUNT_SERVICE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "protocol": "openid-connect",
+      "defaultClientScopes": ["roles", "profile", "basic", "email"]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-account-service",
+      "enabled": true,
+      "serviceAccountClientId": "account-service",
+      "clientRoles": {
+        "realm-management": ["manage-users", "view-users", "query-users"]
+      }
     }
   ]
 }
