@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.Engagement.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.Engagement.Domain\InspireAlways.Engagement.Domain.csproj" />
+  </ItemGroup>
+</Project>

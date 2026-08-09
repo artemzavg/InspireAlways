@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.Messaging.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.Messaging.Application\InspireAlways.Messaging.Application.csproj" />
+  </ItemGroup>
+</Project>

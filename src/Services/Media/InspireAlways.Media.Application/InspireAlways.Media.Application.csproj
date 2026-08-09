@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.Media.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.Media.Domain\InspireAlways.Media.Domain.csproj" />
+  </ItemGroup>
+</Project>

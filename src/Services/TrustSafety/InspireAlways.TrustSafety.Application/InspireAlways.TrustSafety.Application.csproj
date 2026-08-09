@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.TrustSafety.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.TrustSafety.Domain\InspireAlways.TrustSafety.Domain.csproj" />
+  </ItemGroup>
+</Project>

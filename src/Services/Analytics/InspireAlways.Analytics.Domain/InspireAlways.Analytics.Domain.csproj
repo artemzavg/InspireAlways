@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.Analytics.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

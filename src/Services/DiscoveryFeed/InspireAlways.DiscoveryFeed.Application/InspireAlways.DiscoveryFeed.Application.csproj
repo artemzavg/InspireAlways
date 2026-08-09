@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.DiscoveryFeed.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.DiscoveryFeed.Domain\InspireAlways.DiscoveryFeed.Domain.csproj" />
+  </ItemGroup>
+</Project>

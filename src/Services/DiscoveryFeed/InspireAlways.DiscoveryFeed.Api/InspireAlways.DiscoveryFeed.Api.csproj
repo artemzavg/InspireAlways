@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.DiscoveryFeed.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.DiscoveryFeed.Application\InspireAlways.DiscoveryFeed.Application.csproj" />
+    <ProjectReference Include="..\InspireAlways.DiscoveryFeed.Infrastructure\InspireAlways.DiscoveryFeed.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.LedgerPayout.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.LedgerPayout.Application\InspireAlways.LedgerPayout.Application.csproj" />
+    <ProjectReference Include="..\InspireAlways.LedgerPayout.Infrastructure\InspireAlways.LedgerPayout.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

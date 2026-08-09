@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.LedgerPayout.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.LedgerPayout.Domain\InspireAlways.LedgerPayout.Domain.csproj" />
+  </ItemGroup>
+</Project>

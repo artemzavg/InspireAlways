@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.Engagement.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

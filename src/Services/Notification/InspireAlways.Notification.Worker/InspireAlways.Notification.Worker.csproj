@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>InspireAlways.Notification.Worker</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InspireAlways.Notification.Application\InspireAlways.Notification.Application.csproj" />
+    <ProjectReference Include="..\InspireAlways.Notification.Infrastructure\InspireAlways.Notification.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
