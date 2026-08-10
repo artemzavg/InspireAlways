@@ -2,6 +2,8 @@ import { mockHome } from "./mock-data";
 import type {
   Account,
   ApiProblem,
+  CreatorActivation,
+  CreatorDashboard,
   HomeResponse,
   LoginResponse,
   RegisterAccountInput,
@@ -107,6 +109,14 @@ export const api = {
   },
   account(signal?: AbortSignal): Promise<Account> {
     return request<Account>("/bff/v1/account", { signal });
+  },
+  creatorDashboard(signal?: AbortSignal): Promise<CreatorDashboard> {
+    return request<CreatorDashboard>("/bff/v1/creators/me", { signal });
+  },
+  activateCreator(): Promise<CreatorActivation> {
+    return request<CreatorActivation>("/bff/v1/creators/me/activate", {
+      method: "POST",
+    });
   },
   logout(): Promise<void> {
     return jsonRequest<void>("/bff/v1/auth/logout", {});

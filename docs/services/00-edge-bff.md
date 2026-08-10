@@ -13,6 +13,8 @@ Edge проксирует public API сервисов без изменения 
 | `GET /bff/v1/session` | Минимальные account/role/feature данные текущей сессии | user |
 | `GET /bff/v1/creator-pages/{slug}` | Параллельно собирает public creator, tiers, featured content | optional |
 | `GET /bff/v1/home?cursor=` | Feed + notification badge + active memberships summary | user |
+| `POST /bff/v1/creators/me/activate` | Включает режим автора и обновляет сессию после назначения роли | user |
+| `GET /bff/v1/creators/me` | Проксирует защищённую сводку автора | creator |
 | `POST /bff/v1/logout` | Завершает BFF cookie/session при выбранном BFF-token pattern | user |
 | `GET /health/live`, `/health/ready` | Health probes; ready проверяет route config/Keycloak metadata cache | infra |
 
@@ -40,4 +42,3 @@ Media никогда не проксируется через Edge; иначе 5
 - Spoofed forwarding headers принимаются только от trusted proxy.
 - Request body limits различаются: JSON мал, webhook строго ограничен, upload идёт в S3.
 - Rate key использует accountId + trusted client IP class; нельзя верить произвольному `X-Forwarded-For`.
-

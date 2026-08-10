@@ -75,3 +75,34 @@ export type Account = {
 export type LoginResponse = {
   account: Account;
 };
+
+export type CreatorActivation = {
+  accountId: string;
+  status: "activating" | "active";
+  activatedAt: string | null;
+};
+
+export type CreatorStatistics = {
+  totalSubscribers: number;
+  activeSubscribers: number;
+  publishedPosts: number;
+  tierCount: number;
+};
+
+export type SubscriptionTier = {
+  id: string;
+  name: string;
+  description: string | null;
+  monthlyPriceMinor: number;
+  currency: string;
+  subscriberCount: number;
+  status: "draft" | "published" | "archived";
+};
+
+export type CreatorDashboard = {
+  creatorId: string;
+  status: "active";
+  activatedAt: string;
+  statistics: CreatorStatistics;
+  tiers: SubscriptionTier[];
+};

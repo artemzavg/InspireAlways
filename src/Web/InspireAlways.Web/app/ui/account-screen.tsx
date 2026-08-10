@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, Clock3, Globe2, LogOut, Mail, RefreshCw, UserRound } from "lucide-react";
+import { CalendarDays, Check, Clock3, Feather, Globe2, LogOut, Mail, RefreshCw, UserRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api/client";
@@ -9,6 +9,14 @@ import { AuthShell } from "./auth-shell";
 export function AccountScreen() {
   const [loggingOut, setLoggingOut] = useState(false);
   const query = useQuery({ queryKey: ["account"], queryFn: ({ signal }) => api.account(signal), retry: false });
+  const creatorQuery = useQuery({
+    queryKey: ["creator-dashboard"],
+    queryFn: ({ signal }) => api.creatorDashboard(signal),
+    enabled: Boolean(query.data),
+    retry: false,
+  });
+  const canBecomeCreator = creatorQuery.error instanceof ApiError
+    && (creatorQuery.error.status === 403 || creatorQuery.error.status === 404);
 
   async function logout() {
     setLoggingOut(true);
@@ -47,7 +55,17 @@ export function AccountScreen() {
           <section className="profile-summary">
             <span className="profile-avatar">{initials(query.data.displayName)}</span>
             <div><h2>{query.data.displayName}</h2><p>@{query.data.handle}</p></div>
-            <span className="verified-badge"><Check /> Email подтверждён</span>
+            <div className="profile-summary-actions">
+              <span className="verified-badge"><Check /> Email подтверждён</span>
+              {creatorQuery.data ? (
+                <span className="creator-badge"><Feather /> Автор</span>
+              ) : null}
+              {canBecomeCreator ? (
+                <a className="primary-action become-creator-action" href="/account/become-creator">
+                  <Feather /> Стать автором
+                </a>
+              ) : null}
+            </div>
           </section>
           <section className="account-details" aria-label="Данные аккаунта">
             <Detail icon={<Mail />} label="Email" value={query.data.email} />

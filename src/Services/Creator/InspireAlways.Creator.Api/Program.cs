@@ -1,11 +1,161 @@
+using System.Security.Claims;
+using System.Text.Json;
+using InspireAlways.Creator.Api;
+using InspireAlways.Creator.Application;
+using InspireAlways.Creator.Infrastructure.Identity;
+using InspireAlways.Creator.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Npgsql;
+
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Environment.IsDevelopment())
+{
+    builder.Logging.ClearProviders();
+    builder.Logging.AddConsole();
+    builder.Logging.AddDebug();
+}
+
+var connectionString = builder.Configuration.GetConnectionString("CreatorDb")
+    ?? throw new InvalidOperationException("ConnectionStrings:CreatorDb is required.");
+var keycloak = builder.Configuration.GetSection("Keycloak").Get<KeycloakOptions>()
+    ?? throw new InvalidOperationException("The Keycloak configuration is required.");
+
+builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+builder.Services.AddScoped<ICreatorRepository, PostgresCreatorRepository>();
+builder.Services.AddScoped<CreatorUseCases>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(keycloak);
+builder.Services
+    .AddHttpClient("keycloak", client =>
+    {
+        client.BaseAddress = new Uri($"{keycloak.BaseUrl.TrimEnd('/')}/");
+        client.Timeout = TimeSpan.FromSeconds(10);
+    });
+builder.Services.AddScoped<ICreatorRoleManager>(services => new KeycloakCreatorRoleManager(
+    services.GetRequiredService<IHttpClientFactory>().CreateClient("keycloak"),
+    keycloak));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = keycloak.Authority;
+        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            NameClaimType = "preferred_username",
+            RoleClaimType = "roles",
+            ValidateAudience = false,
+            ValidateIssuer = true,
+            ValidIssuer = keycloak.Authority,
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                AddRealmRoles(context.Principal);
+                return Task.CompletedTask;
+            },
+        };
+    });
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy("creator", policy => policy.RequireRole(keycloak.CreatorRoleName)));
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready");
-app.MapGet("/", () => Results.Ok(new { service = "creator", status = "stub" }));
 
-app.Run();
+app.MapPost("/api/v1/creators/me/activate", async (
+    ClaimsPrincipal principal,
+    CreatorUseCases useCases,
+    CancellationToken cancellationToken) =>
+{
+    if (!TryGetAccountId(principal, out var accountId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return await EndpointErrors.ExecuteAsync(async () =>
+    {
+        var profile = await useCases.ActivateAsync(accountId, cancellationToken);
+        return Results.Ok(CreatorActivationResponse.From(profile));
+    });
+}).RequireAuthorization();
+
+app.MapGet("/api/v1/creators/me", async (
+    ClaimsPrincipal principal,
+    CreatorUseCases useCases,
+    CancellationToken cancellationToken) =>
+{
+    if (!TryGetAccountId(principal, out var accountId))
+    {
+        return Results.Unauthorized();
+    }
+
+    return await EndpointErrors.ExecuteAsync(async () =>
+    {
+        var dashboard = await useCases.GetDashboardAsync(accountId, cancellationToken);
+        return Results.Ok(CreatorDashboardResponse.From(dashboard));
+    });
+}).RequireAuthorization("creator");
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider
+        .GetRequiredService<ICreatorRepository>()
+        .InitializeAsync(CancellationToken.None);
+}
+
+await app.RunAsync();
+
+static bool TryGetAccountId(ClaimsPrincipal principal, out Guid accountId) =>
+    Guid.TryParse(principal.FindFirstValue("sub"), out accountId);
+
+static void AddRealmRoles(ClaimsPrincipal? principal)
+{
+    if (principal?.Identity is not ClaimsIdentity identity)
+    {
+        return;
+    }
+
+    var realmAccess = principal.FindFirstValue("realm_access");
+    if (string.IsNullOrWhiteSpace(realmAccess))
+    {
+        return;
+    }
+
+    try
+    {
+        using var document = JsonDocument.Parse(realmAccess);
+        if (!document.RootElement.TryGetProperty("roles", out var roles)
+            || roles.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var role in roles.EnumerateArray())
+        {
+            var value = role.GetString();
+            if (!string.IsNullOrWhiteSpace(value) && !principal.HasClaim("roles", value))
+            {
+                identity.AddClaim(new Claim("roles", value));
+            }
+        }
+    }
+    catch (JsonException)
+    {
+        // Token validation succeeded; an invalid optional role projection simply grants no role.
+    }
+}
+
+public partial class Program
+{
+}

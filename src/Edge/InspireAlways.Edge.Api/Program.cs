@@ -13,12 +13,18 @@ if (builder.Environment.IsDevelopment())
 }
 
 var accountBaseUrl = builder.Configuration["AccountService:BaseUrl"] ?? "http://localhost:5101";
+var creatorBaseUrl = builder.Configuration["CreatorService:BaseUrl"] ?? "http://localhost:5102";
 var webOrigins = builder.Configuration.GetSection("Web:AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:3001", "http://localhost:5173"];
 
 builder.Services.AddHttpClient("account", client =>
 {
     client.BaseAddress = new Uri($"{accountBaseUrl.TrimEnd('/')}/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddHttpClient("creator", client =>
+{
+    client.BaseAddress = new Uri($"{creatorBaseUrl.TrimEnd('/')}/");
     client.Timeout = TimeSpan.FromSeconds(15);
 });
 builder.Services.AddCors(options => options.AddPolicy("web", policy => policy
@@ -83,10 +89,37 @@ app.MapPost("/bff/v1/auth/logout", async (HttpContext context, IHttpClientFactor
 });
 
 app.MapGet("/bff/v1/account", async (HttpContext context, IHttpClientFactory clients) =>
-    await ForwardAccountAsync(context, clients.CreateClient("account")));
+    await ForwardAuthorizedAsync(
+        context,
+        clients.CreateClient("account"),
+        clients.CreateClient("account"),
+        HttpMethod.Get,
+        "api/v1/accounts/me"));
 
 app.MapGet("/bff/v1/session", async (HttpContext context, IHttpClientFactory clients) =>
-    await ForwardAccountAsync(context, clients.CreateClient("account")));
+    await ForwardAuthorizedAsync(
+        context,
+        clients.CreateClient("account"),
+        clients.CreateClient("account"),
+        HttpMethod.Get,
+        "api/v1/accounts/me"));
+
+app.MapPost("/bff/v1/creators/me/activate", async (HttpContext context, IHttpClientFactory clients) =>
+    await ForwardAuthorizedAsync(
+        context,
+        clients.CreateClient("creator"),
+        clients.CreateClient("account"),
+        HttpMethod.Post,
+        "api/v1/creators/me/activate",
+        refreshSessionAfterSuccess: true));
+
+app.MapGet("/bff/v1/creators/me", async (HttpContext context, IHttpClientFactory clients) =>
+    await ForwardAuthorizedAsync(
+        context,
+        clients.CreateClient("creator"),
+        clients.CreateClient("account"),
+        HttpMethod.Get,
+        "api/v1/creators/me"));
 
 await app.RunAsync();
 
@@ -112,12 +145,18 @@ static HttpRequestMessage CreateBodyRequest(HttpContext context, HttpMethod meth
     return request;
 }
 
-static async Task ForwardAccountAsync(HttpContext context, HttpClient client)
+static async Task ForwardAuthorizedAsync(
+    HttpContext context,
+    HttpClient targetClient,
+    HttpClient accountClient,
+    HttpMethod method,
+    string path,
+    bool refreshSessionAfterSuccess = false)
 {
     var accessToken = context.Request.Cookies[SessionCookies.Access];
     if (string.IsNullOrWhiteSpace(accessToken))
     {
-        accessToken = await TryRefreshAsync(context, client);
+        accessToken = await TryRefreshAsync(context, accountClient);
     }
 
     if (string.IsNullOrWhiteSpace(accessToken))
@@ -126,10 +165,15 @@ static async Task ForwardAccountAsync(HttpContext context, HttpClient client)
         return;
     }
 
-    using var response = await GetAccountAsync(client, accessToken, context.RequestAborted);
+    using var response = await SendAuthorizedAsync(
+        targetClient,
+        method,
+        path,
+        accessToken,
+        context.RequestAborted);
     if (response.StatusCode == HttpStatusCode.Unauthorized)
     {
-        accessToken = await TryRefreshAsync(context, client);
+        accessToken = await TryRefreshAsync(context, accountClient);
         if (string.IsNullOrWhiteSpace(accessToken))
         {
             DeleteSessionCookies(context);
@@ -137,20 +181,47 @@ static async Task ForwardAccountAsync(HttpContext context, HttpClient client)
             return;
         }
 
-        using var retry = await GetAccountAsync(client, accessToken, context.RequestAborted);
+        using var retry = await SendAuthorizedAsync(
+            targetClient,
+            method,
+            path,
+            accessToken,
+            context.RequestAborted);
+        if (refreshSessionAfterSuccess && retry.IsSuccessStatusCode)
+        {
+            if (await TryRefreshAsync(context, accountClient) is null)
+            {
+                DeleteAccessCookie(context);
+            }
+        }
+
         await CopyResponseAsync(context, retry);
         return;
+    }
+
+    if (refreshSessionAfterSuccess && response.IsSuccessStatusCode)
+    {
+        // The creator role is added after the access token was issued. Refresh immediately so
+        // subsequent role-protected requests use the new Keycloak authorization state.
+        if (await TryRefreshAsync(context, accountClient) is null)
+        {
+            // Do not keep serving a valid but stale token without the newly assigned role. The
+            // refresh cookie remains, so the next BFF request can retry session renewal.
+            DeleteAccessCookie(context);
+        }
     }
 
     await CopyResponseAsync(context, response);
 }
 
-static async Task<HttpResponseMessage> GetAccountAsync(
+static async Task<HttpResponseMessage> SendAuthorizedAsync(
     HttpClient client,
+    HttpMethod method,
+    string path,
     string accessToken,
     CancellationToken cancellationToken)
 {
-    var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/accounts/me");
+    using var request = new HttpRequestMessage(method, path);
     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 }
@@ -220,6 +291,11 @@ static void DeleteSessionCookies(HttpContext context)
     context.Response.Cookies.Delete(SessionCookies.Access, options);
     context.Response.Cookies.Delete(SessionCookies.Refresh, options);
 }
+
+static void DeleteAccessCookie(HttpContext context) =>
+    context.Response.Cookies.Delete(
+        SessionCookies.Access,
+        new CookieOptions { Path = "/bff/v1" });
 
 static async Task CopyResponseAsync(HttpContext context, HttpResponseMessage source)
 {

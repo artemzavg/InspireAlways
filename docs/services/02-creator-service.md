@@ -11,8 +11,9 @@
 | Method/path | Назначение |
 |---|---|
 | `POST /api/v1/creators` | Создать draft creator page |
+| `POST /api/v1/creators/me/activate` | Идемпотентно включить режим автора и назначить realm-role `creator` в Keycloak |
 | `GET /api/v1/creators/{slug}` | Public page projection |
-| `GET /api/v1/creators/me` | Creator dashboard configuration |
+| `GET /api/v1/creators/me` | Защищённая ролью `creator` сводка: статистика подписчиков/постов и уровни подписки |
 | `PATCH /api/v1/creators/me` | Изменить draft/profile fields |
 | `POST /api/v1/creators/me/publish` | Опубликовать после onboarding policy/KYC gate |
 | `POST /api/v1/creators/me/tiers` | Создать tier |
@@ -54,4 +55,3 @@ Creator data невелики; bottleneck — fan-out invalidation после и
 ## Критические тесты
 
 Concurrent price edits, grandfathered subscriptions, hide/archive semantics, slug collision, currency validation, seat-limit projection и запрет publish при incomplete/sanctioned onboarding.
-

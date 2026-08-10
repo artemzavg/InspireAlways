@@ -54,6 +54,19 @@
       "fullScopeAllowed": true,
       "protocol": "openid-connect",
       "defaultClientScopes": ["roles", "profile", "basic", "email"]
+    },
+    {
+      "clientId": "creator-service",
+      "name": "Inspire Always Creator Service (Local)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${CREATOR_SERVICE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "protocol": "openid-connect",
+      "defaultClientScopes": ["roles", "profile", "basic"]
     }
   ],
   "users": [
@@ -63,6 +76,14 @@
       "serviceAccountClientId": "account-service",
       "clientRoles": {
         "realm-management": ["manage-users", "view-users", "query-users"]
+      }
+    },
+    {
+      "username": "service-account-creator-service",
+      "enabled": true,
+      "serviceAccountClientId": "creator-service",
+      "clientRoles": {
+        "realm-management": ["manage-users", "view-users", "query-users", "view-realm"]
       }
     }
   ]
