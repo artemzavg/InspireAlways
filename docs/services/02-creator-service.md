@@ -12,7 +12,7 @@
 |---|---|
 | `POST /api/v1/creators` | Создать draft creator page |
 | `POST /api/v1/creators/me/activate` | Идемпотентно включить режим автора и назначить realm-role `creator` в Keycloak |
-| `GET /api/v1/creators/{slug}` | Public page projection |
+| `GET /api/v1/creators/{creatorId}` | Публичная проекция автора и опубликованные уровни подписки |
 | `GET /api/v1/creators/me` | Защищённая ролью `creator` сводка: статистика подписчиков/постов и уровни подписки |
 | `PATCH /api/v1/creators/me` | Изменить draft/profile fields |
 | `POST /api/v1/creators/me/publish` | Опубликовать после onboarding policy/KYC gate |
@@ -22,9 +22,12 @@
 | `POST /api/v1/creators/me/tiers/{tierId}/archive` | Запретить новые подписки, сохранив историю |
 | `GET /api/v1/creators/{creatorId}/tiers` | Публичные активные tiers/offers |
 | `POST /api/v1/creators/me/promotions` | V1: discount/trial/gift campaign definition |
-| `GET /internal/v1/tiers/{tierId}/offer` | Current immutable offer/version для checkout fallback |
+| `GET /internal/v1/tiers/{tierId}/offer` | Current immutable offer/version для checkout fallback; требует service JWT Membership |
+| `POST /internal/v1/creators/{creatorId}/active-memberships` | Идемпотентно обновить статистику после активации membership; требует service JWT Membership |
 
-Tier benefits на MVP — описательные и access flags. Физические награды/доставка требуют отдельного Fulfillment context и не кодируются boolean-полями в Creator.
+Tier benefits на MVP — описательные и access flags. Цена может быть нулевой для бесплатного уровня. Физические награды/доставка требуют отдельного Fulfillment context и не кодируются boolean-полями в Creator.
+
+Внутренний API не использует shared API key. Membership получает короткоживущий access token по OAuth 2.0 Client Credentials. Creator проверяет issuer, подпись, срок действия, `azp=membership-service` и `aud=creator-service`.
 
 ## События и интеграции
 

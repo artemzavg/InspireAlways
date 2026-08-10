@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, Clock3, Feather, Globe2, LogOut, Mail, RefreshCw, UserRound } from "lucide-react";
+import { CalendarDays, Check, Clock3, ExternalLink, Feather, Globe2, Layers3, LogOut, Mail, RefreshCw, UserRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api/client";
@@ -67,6 +67,15 @@ export function AccountScreen() {
               ) : null}
             </div>
           </section>
+          {creatorQuery.data ? (
+            <section className="creator-profile-tools" aria-label="Инструменты автора">
+              <div><span><Layers3 /></span><div><h2>Уровни подписки</h2><p>Создавай бесплатные и платные варианты поддержки.</p></div></div>
+              <div className="creator-profile-tool-actions">
+                <a className="primary-action" href="/creator/tiers">Управлять уровнями</a>
+                <a className="secondary-action" href={`/creators/${query.data.id}`}><ExternalLink /> Публичный профиль</a>
+              </div>
+            </section>
+          ) : null}
           <section className="account-details" aria-label="Данные аккаунта">
             <Detail icon={<Mail />} label="Email" value={query.data.email} />
             <Detail icon={<UserRound />} label="Имя пользователя" value={`@${query.data.handle}`} />

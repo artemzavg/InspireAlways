@@ -13,4 +13,6 @@ public sealed class KeycloakOptions
     public string ClientSecret { get; init; } = string.Empty;
 
     public string CreatorRoleName { get; init; } = "creator";
+
+    public string MembershipServiceClientId { get; init; } = "membership-service";
 }

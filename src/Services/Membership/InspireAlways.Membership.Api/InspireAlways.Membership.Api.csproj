@@ -6,4 +6,7 @@
     <ProjectReference Include="..\InspireAlways.Membership.Application\InspireAlways.Membership.Application.csproj" />
     <ProjectReference Include="..\InspireAlways.Membership.Infrastructure\InspireAlways.Membership.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+  </ItemGroup>
 </Project>

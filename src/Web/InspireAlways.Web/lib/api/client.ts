@@ -3,9 +3,12 @@ import type {
   Account,
   ApiProblem,
   CreatorActivation,
+  CreateSubscriptionTierInput,
   CreatorDashboard,
   HomeResponse,
   LoginResponse,
+  Membership,
+  PublicCreatorProfile,
   RegisterAccountInput,
   RegisterAccountResponse,
 } from "./types";
@@ -117,6 +120,18 @@ export const api = {
     return request<CreatorActivation>("/bff/v1/creators/me/activate", {
       method: "POST",
     });
+  },
+  createSubscriptionTier(input: CreateSubscriptionTierInput) {
+    return jsonRequest<CreatorDashboard["tiers"][number]>(
+      "/bff/v1/creators/me/tiers",
+      input,
+    );
+  },
+  publicCreator(creatorId: string, signal?: AbortSignal): Promise<PublicCreatorProfile> {
+    return request<PublicCreatorProfile>(`/bff/v1/creators/${encodeURIComponent(creatorId)}`, { signal });
+  },
+  subscribe(tierId: string): Promise<Membership> {
+    return jsonRequest<Membership>("/bff/v1/memberships", { tierId });
   },
   logout(): Promise<void> {
     return jsonRequest<void>("/bff/v1/auth/logout", {});

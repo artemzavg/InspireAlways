@@ -12,6 +12,9 @@ Edge проксирует public API сервисов без изменения 
 |---|---|---|
 | `GET /bff/v1/session` | Минимальные account/role/feature данные текущей сессии | user |
 | `GET /bff/v1/creator-pages/{slug}` | Параллельно собирает public creator, tiers, featured content | optional |
+| `GET /bff/v1/creators/{creatorId}` | Собирает публичный Account-профиль и каталог Creator | optional |
+| `POST /bff/v1/creators/me/tiers` | Создаёт уровень подписки текущего автора | creator |
+| `POST /bff/v1/memberships` | Оформляет бесплатную или pending paid membership | user |
 | `GET /bff/v1/home?cursor=` | Feed + notification badge + active memberships summary | user |
 | `POST /bff/v1/creators/me/activate` | Включает режим автора и обновляет сессию после назначения роли | user |
 | `GET /bff/v1/creators/me` | Проксирует защищённую сводку автора | creator |

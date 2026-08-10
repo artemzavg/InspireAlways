@@ -25,6 +25,10 @@
 
 `POST /memberships` фиксирует `offerVersion` и reservation, затем вызывает один internal Billing command. Если Billing timeout неизвестен, повтор с тем же idempotency key, а не создание второй подписки.
 
+В текущем вертикальном срезе бесплатный уровень сразу создаёт `Active` membership и идемпотентно обновляет статистику Creator. Платный уровень создаётся как `PendingPayment`; доступ не выдаётся до подключения Billing checkout и подтверждения оплаты.
+
+Для вызовов внутреннего Creator API сервис использует OAuth 2.0 Client Credentials. Короткоживущий Keycloak access token кэшируется до безопасного времени обновления; статический API key между сервисами не передаётся.
+
 ## События и интеграции
 
 Публикует `membership.lifecycle.v1`: `UserFollowed/Unfollowed`, `TierSeatReserved/Released`, `MembershipActivated`, `MembershipRenewed`, `MembershipPastDue`, `MembershipCanceled/Expired/Revoked`, `EntitlementGranted/Revoked`, `ContentGrantCreated`.
@@ -66,4 +70,3 @@ Entitlement reads доминируют. Cache hit >95% и batch API важнее
 ## Критические тесты
 
 Два последних места tier, duplicate payment event, event reorder, checkout timeout, renew during cancel, upgrade proration, chargeback revoke, cache invalidation, grace expiry clock test и replay state equivalence.
-

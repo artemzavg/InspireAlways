@@ -205,6 +205,18 @@ app.MapGet("/api/v1/accounts/me", async (
     });
 }).RequireAuthorization();
 
+app.MapGet("/api/v1/accounts/{accountId:guid}/public", async (
+    Guid accountId,
+    AccountUseCases useCases,
+    CancellationToken cancellationToken) =>
+    await EndpointErrors.ExecuteAsync(async () =>
+    {
+        var account = await useCases.GetAccountAsync(accountId, cancellationToken);
+        return account.Status == InspireAlways.Account.Domain.AccountStatus.Active
+            ? Results.Ok(PublicAccountResponse.From(account))
+            : Results.NotFound();
+    })).AllowAnonymous();
+
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider

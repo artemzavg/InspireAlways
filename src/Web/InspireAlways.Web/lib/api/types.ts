@@ -106,3 +106,33 @@ export type CreatorDashboard = {
   statistics: CreatorStatistics;
   tiers: SubscriptionTier[];
 };
+
+export type CreateSubscriptionTierInput = {
+  name: string;
+  description?: string;
+  monthlyPriceMinor: number;
+  currency: string;
+};
+
+export type PublicCreatorProfile = {
+  creatorId: string;
+  displayName: string;
+  handle: string;
+  createdAt: string;
+  statistics: CreatorStatistics;
+  tiers: SubscriptionTier[];
+};
+
+export type Membership = {
+  id: string;
+  subscriberId: string;
+  creatorId: string;
+  tierId: string;
+  tierName: string;
+  monthlyPriceMinor: number;
+  currency: string;
+  status: "pendingPayment" | "active";
+  checkoutRequired: boolean;
+  checkoutUrl: string | null;
+  createdAt: string;
+};

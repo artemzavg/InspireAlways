@@ -29,6 +29,8 @@ test("server-renders account entry routes", async () => {
     ["/verify-email?accountId=9de28565-8cf5-4f86-96dc-4cdbfdbba616", /Подтверди email/],
     ["/account", /Твой аккаунт/],
     ["/account/become-creator", /Стать автором Inspire Always/],
+    ["/creator/tiers", /Уровни подписки/],
+    ["/creators/9de28565-8cf5-4f86-96dc-4cdbfdbba616", /Профиль автора/],
   ];
 
   for (const [path, expected] of routes) {

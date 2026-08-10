@@ -14,6 +14,7 @@ if (builder.Environment.IsDevelopment())
 
 var accountBaseUrl = builder.Configuration["AccountService:BaseUrl"] ?? "http://localhost:5101";
 var creatorBaseUrl = builder.Configuration["CreatorService:BaseUrl"] ?? "http://localhost:5102";
+var membershipBaseUrl = builder.Configuration["MembershipService:BaseUrl"] ?? "http://localhost:5103";
 var webOrigins = builder.Configuration.GetSection("Web:AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:3001", "http://localhost:5173"];
 
@@ -25,6 +26,11 @@ builder.Services.AddHttpClient("account", client =>
 builder.Services.AddHttpClient("creator", client =>
 {
     client.BaseAddress = new Uri($"{creatorBaseUrl.TrimEnd('/')}/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddHttpClient("membership", client =>
+{
+    client.BaseAddress = new Uri($"{membershipBaseUrl.TrimEnd('/')}/");
     client.Timeout = TimeSpan.FromSeconds(15);
 });
 builder.Services.AddCors(options => options.AddPolicy("web", policy => policy
@@ -121,6 +127,76 @@ app.MapGet("/bff/v1/creators/me", async (HttpContext context, IHttpClientFactory
         HttpMethod.Get,
         "api/v1/creators/me"));
 
+app.MapPost("/bff/v1/creators/me/tiers", async (HttpContext context, IHttpClientFactory clients) =>
+    await ForwardAuthorizedAsync(
+        context,
+        clients.CreateClient("creator"),
+        clients.CreateClient("account"),
+        HttpMethod.Post,
+        "api/v1/creators/me/tiers",
+        includeRequestBody: true));
+
+app.MapGet("/bff/v1/creators/{creatorId:guid}", async (
+    Guid creatorId,
+    HttpContext context,
+    IHttpClientFactory clients) =>
+{
+    var accountClient = clients.CreateClient("account");
+    var creatorClient = clients.CreateClient("creator");
+    var accountTask = accountClient.GetAsync(
+        $"api/v1/accounts/{creatorId:D}/public",
+        HttpCompletionOption.ResponseHeadersRead,
+        context.RequestAborted);
+    var creatorTask = creatorClient.GetAsync(
+        $"api/v1/creators/{creatorId:D}",
+        HttpCompletionOption.ResponseHeadersRead,
+        context.RequestAborted);
+
+    await Task.WhenAll(accountTask, creatorTask);
+    using var accountResponse = await accountTask;
+    using var creatorResponse = await creatorTask;
+    if (!creatorResponse.IsSuccessStatusCode)
+    {
+        await CopyResponseAsync(context, creatorResponse);
+        return;
+    }
+
+    if (!accountResponse.IsSuccessStatusCode)
+    {
+        await CopyResponseAsync(context, accountResponse);
+        return;
+    }
+
+    var account = await accountResponse.Content.ReadFromJsonAsync<BackendPublicAccount>(
+        cancellationToken: context.RequestAborted);
+    var creator = await creatorResponse.Content.ReadFromJsonAsync<BackendPublicCreator>(
+        cancellationToken: context.RequestAborted);
+    if (account is null || creator is null)
+    {
+        await WriteProblemAsync(context, 502, "Сервисы профиля вернули некорректный ответ.");
+        return;
+    }
+
+    await Results.Ok(new
+    {
+        creatorId = creator.CreatorId,
+        account.DisplayName,
+        account.Handle,
+        account.CreatedAt,
+        creator.Statistics,
+        creator.Tiers,
+    }).ExecuteAsync(context);
+});
+
+app.MapPost("/bff/v1/memberships", async (HttpContext context, IHttpClientFactory clients) =>
+    await ForwardAuthorizedAsync(
+        context,
+        clients.CreateClient("membership"),
+        clients.CreateClient("account"),
+        HttpMethod.Post,
+        "api/v1/memberships",
+        includeRequestBody: true));
+
 await app.RunAsync();
 
 static async Task ForwardBodyAsync(HttpContext context, HttpClient client, string path)
@@ -151,8 +227,17 @@ static async Task ForwardAuthorizedAsync(
     HttpClient accountClient,
     HttpMethod method,
     string path,
-    bool refreshSessionAfterSuccess = false)
+    bool refreshSessionAfterSuccess = false,
+    bool includeRequestBody = false)
 {
+    byte[]? requestBody = null;
+    if (includeRequestBody)
+    {
+        await using var buffer = new MemoryStream();
+        await context.Request.Body.CopyToAsync(buffer, context.RequestAborted);
+        requestBody = buffer.ToArray();
+    }
+
     var accessToken = context.Request.Cookies[SessionCookies.Access];
     if (string.IsNullOrWhiteSpace(accessToken))
     {
@@ -170,6 +255,8 @@ static async Task ForwardAuthorizedAsync(
         method,
         path,
         accessToken,
+        requestBody,
+        context.Request.ContentType,
         context.RequestAborted);
     if (response.StatusCode == HttpStatusCode.Unauthorized)
     {
@@ -186,6 +273,8 @@ static async Task ForwardAuthorizedAsync(
             method,
             path,
             accessToken,
+            requestBody,
+            context.Request.ContentType,
             context.RequestAborted);
         if (refreshSessionAfterSuccess && retry.IsSuccessStatusCode)
         {
@@ -219,10 +308,21 @@ static async Task<HttpResponseMessage> SendAuthorizedAsync(
     HttpMethod method,
     string path,
     string accessToken,
+    byte[]? requestBody,
+    string? contentType,
     CancellationToken cancellationToken)
 {
     using var request = new HttpRequestMessage(method, path);
     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    if (requestBody is not null)
+    {
+        request.Content = new ByteArrayContent(requestBody);
+        if (!string.IsNullOrWhiteSpace(contentType))
+        {
+            request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+        }
+    }
+
     return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 }
 
@@ -325,6 +425,17 @@ internal static class SessionCookies
 }
 
 internal sealed record BackendLoginResponse(JsonElement Account, BackendTokens Tokens);
+
+internal sealed record BackendPublicAccount(
+    Guid Id,
+    string Handle,
+    string DisplayName,
+    DateTimeOffset CreatedAt);
+
+internal sealed record BackendPublicCreator(
+    Guid CreatorId,
+    JsonElement Statistics,
+    JsonElement Tiers);
 
 internal sealed record BackendTokens(
     string AccessToken,

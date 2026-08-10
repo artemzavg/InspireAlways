@@ -18,6 +18,18 @@ public static class EndpointErrors
                 "Профиль автора не найден",
                 "Сначала переведите профиль в режим автора.");
         }
+        catch (TierNotFoundException)
+        {
+            return Problem(
+                StatusCodes.Status404NotFound,
+                "tier_not_found",
+                "Уровень подписки не найден",
+                "Уровень удалён, архивирован или пока недоступен.");
+        }
+        catch (CreatorValidationException exception)
+        {
+            return Results.ValidationProblem(exception.Errors);
+        }
         catch (CreatorIdentityProviderException)
         {
             return Problem(

@@ -202,6 +202,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-keycloak-change-me}
       ACCOUNT_SERVICE_CLIENT_SECRET: ${ACCOUNT_SERVICE_CLIENT_SECRET:-local-account-service-change-me}
       CREATOR_SERVICE_CLIENT_SECRET: ${CREATOR_SERVICE_CLIENT_SECRET:-local-creator-service-change-me}
+      MEMBERSHIP_SERVICE_CLIENT_SECRET: ${MEMBERSHIP_SERVICE_CLIENT_SECRET:-local-membership-service-change-me}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: ${POSTGRES_USER:-inspire}

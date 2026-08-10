@@ -47,3 +47,16 @@ public sealed record AccountResponse(
         account.EmailVerified,
         account.CreatedAt);
 }
+
+public sealed record PublicAccountResponse(
+    Guid Id,
+    string Handle,
+    string DisplayName,
+    DateTimeOffset CreatedAt)
+{
+    public static PublicAccountResponse From(AccountProfile account) => new(
+        account.Id,
+        account.Handle,
+        account.DisplayName,
+        account.CreatedAt);
+}

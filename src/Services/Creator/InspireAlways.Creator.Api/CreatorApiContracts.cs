@@ -3,6 +3,16 @@ using InspireAlways.Creator.Domain;
 
 namespace InspireAlways.Creator.Api;
 
+public sealed record CreateSubscriptionTierRequest(
+    string Name,
+    string? Description,
+    long MonthlyPriceMinor,
+    string Currency);
+
+public sealed record ActiveMembershipProjectionRequest(
+    Guid MembershipId,
+    Guid TierId);
+
 public sealed record CreatorActivationResponse(
     Guid AccountId,
     string Status,
@@ -45,6 +55,30 @@ public sealed record CreatorStatisticsResponse(
     long ActiveSubscribers,
     long PublishedPosts,
     int TierCount);
+
+public sealed record PublicCreatorResponse(
+    Guid CreatorId,
+    CreatorStatisticsResponse Statistics,
+    IReadOnlyList<SubscriptionTierResponse> Tiers)
+{
+    public static PublicCreatorResponse From(CreatorDashboard dashboard) => new(
+        dashboard.Profile.AccountId,
+        new CreatorStatisticsResponse(
+            dashboard.Profile.TotalSubscribers,
+            dashboard.Profile.ActiveSubscribers,
+            dashboard.Profile.PublishedPosts,
+            dashboard.Tiers.Count),
+        dashboard.Tiers.Select(SubscriptionTierResponse.From).ToArray());
+}
+
+public sealed record TierOfferResponse(
+    Guid CreatorId,
+    SubscriptionTierResponse Tier)
+{
+    public static TierOfferResponse From(TierOffer offer) => new(
+        offer.CreatorId,
+        SubscriptionTierResponse.From(offer.Tier));
+}
 
 public sealed record SubscriptionTierResponse(
     Guid Id,
